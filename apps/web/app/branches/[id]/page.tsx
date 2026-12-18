@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import {
   Building2,
   CheckCircle2,
@@ -18,24 +18,32 @@ import {
   ShieldCheck,
   Star,
   Users,
-} from "lucide-react";
-import { useAction } from "@/lib/hooks";
-import { btn, btnGhost, btnSoft, card, danger, input } from "@/lib/ui";
-import { errorText, get, type Branch, type Review } from "@/lib/api";
-import { toast } from "@/lib/toast";
-import { CategoryIcon, EmptyState, ErrorBox, OpenStatusBadge, Skeletons, Stars, VerificationBadge } from "@/components/ui";
-import { cn } from "@/lib/utils";
+} from 'lucide-react';
+import { useAction } from '@/lib/hooks';
+import { btn, btnGhost, btnSoft, card, danger, input } from '@/lib/ui';
+import { errorText, get, type Branch, type Review } from '@/lib/api';
+import { toast } from '@/lib/toast';
+import {
+  CategoryIcon,
+  EmptyState,
+  ErrorBox,
+  OpenStatusBadge,
+  Skeletons,
+  Stars,
+  VerificationBadge,
+} from '@/components/ui';
+import { cn } from '@/lib/utils';
 
-const BranchMap = dynamic(() => import("@/components/BranchMap"), {
+const BranchMap = dynamic(() => import('@/components/BranchMap'), {
   ssr: false,
   loading: () => <div className="h-56 animate-pulse rounded-2xl bg-border/50" />,
 });
 
 const reasons = [
-  ["spam", "إزعاج"],
-  ["fake", "مزيف"],
-  ["inappropriate", "غير لائق"],
-  ["conflict_of_interest", "تضارب مصالح"],
+  ['spam', 'إزعاج'],
+  ['fake', 'مزيف'],
+  ['inappropriate', 'غير لائق'],
+  ['conflict_of_interest', 'تضارب مصالح'],
 ] as const;
 
 export default function BranchPage() {
@@ -44,17 +52,20 @@ export default function BranchPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [rating, setRating] = useState(5);
-  const [reviewSort, setReviewSort] = useState<"newest" | "highest" | "lowest">("newest");
+  const [reviewSort, setReviewSort] = useState<'newest' | 'highest' | 'lowest'>('newest');
 
   const load = useCallback(
     () =>
-      Promise.all([get<Branch>(`/branches/${id}`), get<Review[]>(`/reviews/branch/${id}?limit=100`)])
+      Promise.all([
+        get<Branch>(`/branches/${id}`),
+        get<Review[]>(`/reviews/branch/${id}?limit=100`),
+      ])
         .then(([b, r]) => {
           setBranch(b);
           setReviews(r);
         })
         .catch((e) => setError(errorText(e))),
-    [id],
+    [id]
   );
   const reload = useCallback(() => void load(), [load]);
   const action = useAction(reload);
@@ -65,8 +76,8 @@ export default function BranchPage() {
 
   const sortedReviews = useMemo(() => {
     const list = [...reviews];
-    if (reviewSort === "highest") return list.sort((a, b) => b.rating - a.rating);
-    if (reviewSort === "lowest") return list.sort((a, b) => a.rating - b.rating);
+    if (reviewSort === 'highest') return list.sort((a, b) => b.rating - a.rating);
+    if (reviewSort === 'lowest') return list.sort((a, b) => a.rating - b.rating);
     return list;
   }, [reviews, reviewSort]);
 
@@ -83,17 +94,17 @@ export default function BranchPage() {
     }));
   }, [reviews]);
 
-  async function send(e: React.FormEvent<HTMLFormElement>, kind: "reviews" | "complaints") {
+  async function send(e: React.FormEvent<HTMLFormElement>, kind: 'reviews' | 'complaints') {
     e.preventDefault();
     const el = e.currentTarget;
     const form = new FormData(el);
-    const title = String(form.get("title"));
-    const ok = await action.run("POST", `/${kind}`, {
+    const title = String(form.get('title'));
+    const ok = await action.run('POST', `/${kind}`, {
       branchId: id,
       titleAr: title,
       titleEn: title,
-      contentAr: String(form.get("content") ?? ""),
-      ...(kind === "reviews" ? { rating } : {}),
+      contentAr: String(form.get('content') ?? ''),
+      ...(kind === 'reviews' ? { rating } : {}),
     });
     if (ok) el.reset();
   }
@@ -101,22 +112,27 @@ export default function BranchPage() {
   async function copyShareLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast("تم نسخ رابط الفرع");
+      toast('success', 'تم نسخ رابط الفرع');
     } catch {
-      toast("تعذّر نسخ الرابط");
+      toast('error', 'تعذّر نسخ الرابط');
     }
   }
 
   if (error) return <ErrorBox message={error} />;
   if (!branch) return <Skeletons count={4} />;
 
-  const average = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : (branch.averageRating ?? 0);
+  const average = reviews.length
+    ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
+    : (branch.averageRating ?? 0);
   const coords = `${branch.latitude},${branch.longitude}`;
-  const whatsapp = branch.whatsapp?.replace(/\D/g, "");
-  const cover = branch.branchMedia?.find((m) => m.type === "cover")?.url ?? branch.branchMedia?.[0]?.url;
+  const whatsapp = branch.whatsapp?.replace(/\D/g, '');
+  const cover =
+    branch.branchMedia?.find((m) => m.type === 'cover')?.url ?? branch.branchMedia?.[0]?.url;
   const gallery = branch.branchMedia ?? [];
   const category = branch.business?.category;
-  const locationLine = [branch.area?.nameAr, branch.city?.nameAr, branch.governorate?.nameAr].filter(Boolean).join("، ");
+  const locationLine = [branch.area?.nameAr, branch.city?.nameAr, branch.governorate?.nameAr]
+    .filter(Boolean)
+    .join('، ');
   const score =
     branch.verificationScore !== null && branch.verificationScore !== undefined
       ? Number(branch.verificationScore)
@@ -127,14 +143,23 @@ export default function BranchPage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <nav aria-label="مسار التنقل" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-        <Link href="/" className="hover:text-primary">الرئيسية</Link>
+      <nav
+        aria-label="مسار التنقل"
+        className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted"
+      >
+        <Link href="/" className="hover:text-primary">
+          الرئيسية
+        </Link>
         <span>/</span>
-        <Link href="/search" className="hover:text-primary">البحث</Link>
+        <Link href="/search" className="hover:text-primary">
+          البحث
+        </Link>
         {category && (
           <>
             <span>/</span>
-            <Link href={`/search?categoryId=${category.id}`} className="hover:text-primary">{category.nameAr}</Link>
+            <Link href={`/search?categoryId=${category.id}`} className="hover:text-primary">
+              {category.nameAr}
+            </Link>
           </>
         )}
         <span>/</span>
@@ -162,7 +187,11 @@ export default function BranchPage() {
                       {category.nameAr}
                     </Link>
                   )}
-                  <OpenStatusBadge openingHours={branch.openingHours} isOpenNow={branch.isOpenNow} showDetail />
+                  <OpenStatusBadge
+                    openingHours={branch.openingHours}
+                    isOpenNow={branch.isOpenNow}
+                    showDetail
+                  />
                 </div>
                 <VerificationBadge status={branch.verificationStatus} />
               </div>
@@ -185,10 +214,15 @@ export default function BranchPage() {
                 <span>{locationLine ? `${locationLine} — ${branch.address}` : branch.address}</span>
               </p>
 
-              {branch.description && <p className="whitespace-pre-line text-sm leading-relaxed">{branch.description}</p>}
+              {branch.description && (
+                <p className="whitespace-pre-line text-sm leading-relaxed">{branch.description}</p>
+              )}
 
               <div className="flex flex-wrap gap-2 pt-2">
-                <button className={btn} onClick={() => void action.run("PUT", `/me/favorites/${id}`)}>
+                <button
+                  className={btn}
+                  onClick={() => void action.run('PUT', `/me/favorites/${id}`)}
+                >
                   <Heart className="h-4 w-4" aria-hidden /> حفظ في المفضلة
                 </button>
                 <a
@@ -205,7 +239,12 @@ export default function BranchPage() {
                   </a>
                 )}
                 {whatsapp && (
-                  <a className={btnGhost} target="_blank" rel="noreferrer" href={`https://wa.me/${whatsapp}`}>
+                  <a
+                    className={btnGhost}
+                    target="_blank"
+                    rel="noreferrer"
+                    href={`https://wa.me/${whatsapp}`}
+                  >
                     <MessageCircle className="h-4 w-4" aria-hidden /> واتساب
                   </a>
                 )}
@@ -222,8 +261,18 @@ export default function BranchPage() {
               <h2 className="font-bold">صور المكان</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {gallery.map((m) => (
-                  <a key={m.id} href={m.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-xl border border-border bg-surface">
-                    <img src={m.url} alt={branch.nameAr} className="h-28 w-full object-cover transition hover:scale-105" />
+                  <a
+                    key={m.id}
+                    href={m.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="overflow-hidden rounded-xl border border-border bg-surface"
+                  >
+                    <img
+                      src={m.url}
+                      alt={branch.nameAr}
+                      className="h-28 w-full object-cover transition hover:scale-105"
+                    />
                   </a>
                 ))}
               </div>
@@ -247,22 +296,28 @@ export default function BranchPage() {
                 </div>
                 {score !== null && (
                   <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-primary/15">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, score))}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
+                    />
                   </div>
                 )}
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
-                {branch.verificationStatus === "verified" && branch.verificationExpires
-                  ? `ساري حتى ${new Date(branch.verificationExpires).toLocaleDateString("ar-EG")}`
-                  : "الاعتماد بيتحدد بفحص ميداني ومراجعة بشرية فقط."}
-                {branch.latestInspection?.template?.nameAr ? ` · نموذج: ${branch.latestInspection.template.nameAr}` : ""}
+                {branch.verificationStatus === 'verified' && branch.verificationExpires
+                  ? `ساري حتى ${new Date(branch.verificationExpires).toLocaleDateString('ar-EG')}`
+                  : 'الاعتماد بيتحدد بفحص ميداني ومراجعة بشرية فقط.'}
+                {branch.latestInspection?.template?.nameAr
+                  ? ` · نموذج: ${branch.latestInspection.template.nameAr}`
+                  : ''}
               </p>
             </section>
 
             <section className="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-bold">
-                  <Users className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden /> تقييم الجمهور
+                  <Users className="h-5 w-5 text-amber-600 dark:text-amber-400" aria-hidden /> تقييم
+                  الجمهور
                 </h2>
                 {reviews.length ? (
                   <div className="mt-3 space-y-3">
@@ -278,7 +333,10 @@ export default function BranchPage() {
                         <div key={row.star} className="flex items-center gap-2 text-xs">
                           <span className="w-4 font-semibold text-muted">{row.star}★</span>
                           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-amber-500/15">
-                            <div className="h-full rounded-full bg-amber-400" style={{ width: `${row.pct}%` }} />
+                            <div
+                              className="h-full rounded-full bg-amber-400"
+                              style={{ width: `${row.pct}%` }}
+                            />
                           </div>
                           <span className="w-7 text-end text-muted">{row.count}</span>
                         </div>
@@ -301,9 +359,9 @@ export default function BranchPage() {
                 <div className="flex gap-1.5">
                   {(
                     [
-                      ["newest", "الأحدث"],
-                      ["highest", "الأعلى"],
-                      ["lowest", "الأقل"],
+                      ['newest', 'الأحدث'],
+                      ['highest', 'الأعلى'],
+                      ['lowest', 'الأقل'],
                     ] as const
                   ).map(([k, label]) => (
                     <button
@@ -311,8 +369,10 @@ export default function BranchPage() {
                       type="button"
                       onClick={() => setReviewSort(k)}
                       className={cn(
-                        "rounded-xl px-3 py-1.5 text-xs font-semibold transition",
-                        reviewSort === k ? "bg-primary text-primary-foreground" : "bg-card text-muted ring-1 ring-border hover:text-primary",
+                        'rounded-xl px-3 py-1.5 text-xs font-semibold transition',
+                        reviewSort === k
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-card text-muted ring-1 ring-border hover:text-primary'
                       )}
                     >
                       {label}
@@ -322,11 +382,13 @@ export default function BranchPage() {
               )}
             </div>
 
-            {sortedReviews.length === 0 && <EmptyState icon={Star} title="كن أول واحد يقيّم المكان" />}
+            {sortedReviews.length === 0 && (
+              <EmptyState icon={Star} title="كن أول واحد يقيّم المكان" />
+            )}
 
             {sortedReviews.map((r) => {
-              const name = r.customer.nameAr ?? "مستخدم";
-              const initial = name.trim().charAt(0) || "م";
+              const name = r.customer.nameAr ?? 'مستخدم';
+              const initial = name.trim().charAt(0) || 'م';
               return (
                 <article key={r.id} className={card}>
                   <div className="flex items-center justify-between gap-3">
@@ -343,17 +405,26 @@ export default function BranchPage() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted">{new Date(r.createdAt).toLocaleDateString("ar-EG")}</p>
+                        <p className="text-xs text-muted">
+                          {new Date(r.createdAt).toLocaleDateString('ar-EG')}
+                        </p>
                       </div>
                     </div>
                     <Stars value={r.rating} />
                   </div>
 
                   <h3 className="font-bold">{r.titleAr}</h3>
-                  {r.contentAr && <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">{r.contentAr}</p>}
+                  {r.contentAr && (
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+                      {r.contentAr}
+                    </p>
+                  )}
 
                   {r.replies.map((x) => (
-                    <p key={x.id} className="rounded-xl border-s-4 border-primary bg-surface p-3 text-sm">
+                    <p
+                      key={x.id}
+                      className="rounded-xl border-s-4 border-primary bg-surface p-3 text-sm"
+                    >
                       <b>رد النشاط: </b>
                       {x.contentAr}
                     </p>
@@ -368,7 +439,9 @@ export default function BranchPage() {
                         <button
                           key={value}
                           className={btnGhost}
-                          onClick={() => void action.run("POST", `/reviews/${r.id}/report`, { reason: value })}
+                          onClick={() =>
+                            void action.run('POST', `/reviews/${r.id}/report`, { reason: value })
+                          }
                         >
                           {label}
                         </button>
@@ -410,14 +483,16 @@ export default function BranchPage() {
               <OpenStatusBadge openingHours={branch.openingHours} isOpenNow={branch.isOpenNow} />
             </div>
             {branch.openingHours ? (
-              <p className="whitespace-pre-line text-sm leading-relaxed text-muted">{branch.openingHours}</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-muted">
+                {branch.openingHours}
+              </p>
             ) : (
               <p className="text-sm text-muted">مواعيد العمل غير مسجلة حالياً.</p>
             )}
           </section>
 
           {/* Write a Review */}
-          <form onSubmit={(e) => void send(e, "reviews")} className={card}>
+          <form onSubmit={(e) => void send(e, 'reviews')} className={card}>
             <h2 className="font-bold">اكتب تقييمك</h2>
             <div className="flex gap-1" role="radiogroup" aria-label="عدد النجوم">
               {[1, 2, 3, 4, 5].map((n) => (
@@ -430,27 +505,60 @@ export default function BranchPage() {
                   onClick={() => setRating(n)}
                   className="rounded-lg p-1"
                 >
-                  <Star className={cn("h-7 w-7 transition", n <= rating ? "fill-amber-400 text-amber-400" : "text-border")} aria-hidden />
+                  <Star
+                    className={cn(
+                      'h-7 w-7 transition',
+                      n <= rating ? 'fill-amber-400 text-amber-400' : 'text-border'
+                    )}
+                    aria-hidden
+                  />
                 </button>
               ))}
             </div>
-            <input name="title" required maxLength={200} placeholder="عنوان مختصر لتجربتك" className={input} />
-            <textarea name="content" maxLength={5000} rows={4} placeholder="احكيلنا تجربتك مع المكان..." className={input} />
-            <button className={btn + " w-full"}>نشر التقييم</button>
+            <input
+              name="title"
+              required
+              maxLength={200}
+              placeholder="عنوان مختصر لتجربتك"
+              className={input}
+            />
+            <textarea
+              name="content"
+              maxLength={5000}
+              rows={4}
+              placeholder="احكيلنا تجربتك مع المكان..."
+              className={input}
+            />
+            <button className={btn + ' w-full'}>نشر التقييم</button>
           </form>
 
           {/* Complaint */}
           <details className={card}>
             <summary className="cursor-pointer font-bold">عندك شكوى؟</summary>
-            <form onSubmit={(e) => void send(e, "complaints")} className="mt-3 space-y-3">
-              <input name="title" required maxLength={200} placeholder="موضوع الشكوى" className={input} />
-              <textarea name="content" maxLength={5000} rows={4} placeholder="التفاصيل" className={input} />
-              <button className={danger + " w-full"}>إرسال الشكوى</button>
+            <form onSubmit={(e) => void send(e, 'complaints')} className="mt-3 space-y-3">
+              <input
+                name="title"
+                required
+                maxLength={200}
+                placeholder="موضوع الشكوى"
+                className={input}
+              />
+              <textarea
+                name="content"
+                maxLength={5000}
+                rows={4}
+                placeholder="التفاصيل"
+                className={input}
+              />
+              <button className={danger + ' w-full'}>إرسال الشكوى</button>
             </form>
           </details>
 
           {action.message && (
-            <p role="status" className="rounded-xl bg-primary/10 p-3 text-sm font-medium text-primary">
+            <p
+              role="status"
+              className="rounded-xl bg-primary/10 p-3 text-sm font-medium text-primary"
+            >
               {action.message}
             </p>
           )}
