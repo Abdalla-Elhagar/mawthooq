@@ -1,0 +1,715 @@
+// MAWTHOOQ — Prisma schema (Production-Ready)
+// Full design: DATABASE_DESIGN.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Enums ──────────────────────────────────────────────────────────
+
+enum VerificationStatus {
+  pending
+  verified
+  suspended
+  revoked
+  expired
+  under_review
+}
+
+enum BranchStatus {
+  active
+  inactive
+  pending
+}
+
+enum BusinessStatus {
+  pending
+  active
+  suspended
+}
+
+enum SubmissionStatus {
+  pending
+  approved
+  rejected
+  requested_changes
+}
+
+enum BranchRequestStatus {
+  pending
+  approved
+  rejected
+}
+
+enum ReviewStatus {
+  published
+  hidden
+  deleted
+}
+
+enum ReviewReportReason {
+  spam
+  fake
+  inappropriate
+  conflict_of_interest
+}
+
+enum ReportStatus {
+  open
+  under_review
+  resolved
+  dismissed
+}
+
+enum ComplaintStatus {
+  open
+  investigating
+  resolved
+  closed
+}
+
+enum ClaimType {
+  commercial_register
+  tax_card
+  utility_bill
+  domain
+}
+
+enum ClaimStatus {
+  pending
+  approved
+  rejected
+}
+
+enum InspectionStatus {
+  draft
+  submitted
+  reviewing
+  approved
+  rejected
+  request_changes
+}
+
+enum InspectionResponse {
+  pass
+  fail
+  na
+}
+
+enum VerificationDecisionType {
+  approved
+  suspended
+  revoked
+  expired
+  under_review
+}
+
+enum AppealStatus {
+  pending
+  under_review
+  approved
+  rejected
+}
+
+enum MediaType {
+  cover
+  gallery
+  evidence
+  claim_proof
+  avatar
+}
+
+enum PermissionLevel {
+  owner
+  manager
+  viewer
+}
+
+// ── Geography ──────────────────────────────────────────────────────
+
+model Governorate {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameAr    String   @map("name_ar") @db.VarChar(100)
+  nameEn    String   @map("name_en") @db.VarChar(100)
+  code      String   @unique @db.VarChar(10)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  cities   City[]
+  branches Branch[]
+
+  @@map("governorates")
+}
+
+model City {
+  id            String   @id @default(uuid()) @db.Uuid
+  nameAr        String   @map("name_ar") @db.VarChar(100)
+  nameEn        String   @map("name_en") @db.VarChar(100)
+  code          String   @db.VarChar(20)
+  governorateId String   @map("governorate_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  governorate Governorate @relation(fields: [governorateId], references: [id], onDelete: Cascade)
+  areas       Area[]
+  branches    Branch[]
+
+  @@unique([governorateId, code])
+  @@index([governorateId])
+  @@map("cities")
+}
+
+model Area {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameAr    String   @map("name_ar") @db.VarChar(100)
+  nameEn    String   @map("name_en") @db.VarChar(100)
+  code      String   @db.VarChar(20)
+  cityId    String   @map("city_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  branches Branch[]
+
+  @@unique([cityId, code])
+  @@index([cityId])
+  @@map("areas")
+}
+
+// ── Categories ─────────────────────────────────────────────────────
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  nameAr      String   @map("name_ar") @db.VarChar(150)
+  nameEn      String   @map("name_en") @db.VarChar(150)
+  slug        String   @unique @db.VarChar(100)
+  parentId    String?  @map("parent_id") @db.Uuid
+  description String?  @db.Text
+  icon        String?  @db.VarChar(100)
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent             Category?            @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children           Category[]           @relation("CategoryTree")
+  businesses         Business[]
+  inspectionTemplates InspectionTemplate[]
+
+  @@index([parentId])
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+// ── Auth / Users / Roles ───────────────────────────────────────────
+
+model Role {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(50)
+  nameAr    String?  @map("name_ar") @db.VarChar(50)
+  code      String   @unique @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id        String   @id @default(uuid()) @db.Uuid
+  resource  String   @db.VarChar(50)
+  action    String   @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@unique([resource, action])
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique @db.VarChar(254)
+  passwordHash       String    @map("password_hash") @db.VarChar(255)
+  nameAr             String?   @map("name_ar") @db.VarChar(100)
+  nameEn             String?   @map("name_en") @db.VarChar(100)
+  phone              String?   @unique @db.VarChar(50)
+  roleId             String?   @map("role_id") @db.Uuid
+  isEmailVerified    Boolean   @default(false) @map("is_email_verified")
+  refreshTokenHash   String?   @map("refresh_token_hash") @db.VarChar(255)
+  resetTokenHash     String?   @map("reset_token_hash") @db.VarChar(255)
+  resetTokenExpiresAt DateTime? @map("reset_token_expires_at") @db.Timestamptz(6)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  role                Role?             @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  businessManagers    BusinessManager[]
+  performedInspections Inspection[]      @relation("UserInspections")
+  refreshTokens       RefreshToken[]
+  branchRequests      BranchRequest[]
+  reviews             Review[]
+  reviewReports       ReviewReport[]
+  complaints          Complaint[]       @relation("CustomerComplaints")
+  assignedComplaints  Complaint[]       @relation("InvestigatorComplaints")
+  verifiedInspections  Inspection[]      @relation("VerifiedByInspections")
+  uploadedEvidence    InspectionEvidence[]
+  decidedVerifications VerificationDecision[]
+  decidedAppeals       VerificationAppeal[]
+  decidedClaims        Claim[]
+  submittedClaims      Claim[]           @relation("ClaimantClaims")
+  favorites            Favorite[]
+  reviewEdits          ReviewHistory[]
+  auditLogs           AuditLog[]
+  appeals             VerificationAppeal[] @relation("ClaimantAppeals")
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  hash      String   @db.VarChar(255)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ── Businesses / Branches ──────────────────────────────────────────
+
+model Business {
+  id                 String         @id @default(uuid()) @db.Uuid
+  nameAr             String         @map("name_ar") @db.VarChar(200)
+  nameEn             String         @map("name_en") @db.VarChar(200)
+  categoryId         String?        @map("category_id") @db.Uuid
+  status             BusinessStatus @default(pending)
+  trustScore         Decimal        @default(0) @map("trust_score") @db.Decimal(5, 2)
+  verificationStatus VerificationStatus @default(pending) @map("verification_status")
+  verificationExpires DateTime?     @map("verification_expires") @db.Timestamptz(6)
+  ownerContact       String?        @map("owner_contact") @db.Text
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category         Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  businessManagers BusinessManager[]
+  submissions      BusinessSubmission[]
+  branches         Branch[]
+  branchRequests   BranchRequest[]
+  claims           Claim[]
+
+  @@map("businesses")
+}
+
+model BusinessManager {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @map("user_id") @db.Uuid
+  businessId      String          @map("business_id") @db.Uuid
+  permissionLevel PermissionLevel @default(viewer) @map("permission_level")
+  isPrimary       Boolean         @default(false) @map("is_primary")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  reviewReplies ReviewReply[]
+  claims       Claim[]
+
+  @@unique([userId, businessId])
+  @@map("business_managers")
+}
+
+model BusinessSubmission {
+  id           String           @id @default(uuid()) @db.Uuid
+  businessId   String?          @map("business_id") @db.Uuid
+  managerName  String           @map("manager_name") @db.VarChar(100)
+  managerEmail String           @map("manager_email") @db.VarChar(254)
+  managerPhone String           @map("manager_phone") @db.VarChar(50)
+  status       SubmissionStatus @default(pending)
+  adminNotes   String?          @map("admin_notes") @db.Text
+  approvedAt   DateTime?        @map("approved_at") @db.Timestamptz(6)
+  rejectedAt   DateTime?        @map("rejected_at") @db.Timestamptz(6)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@map("business_submissions")
+}
+
+model Branch {
+  id                 String             @id @default(uuid()) @db.Uuid
+  businessId         String             @map("business_id") @db.Uuid
+  nameAr             String             @map("name_ar") @db.VarChar(200)
+  nameEn             String             @map("name_en") @db.VarChar(200)
+  address            String             @db.Text
+  description        String?            @db.Text
+  phone              String?            @db.VarChar(50)
+  whatsapp           String?            @db.VarChar(50)
+  openingHours       String?            @map("opening_hours") @db.Text
+  governorateId      String             @map("governorate_id") @db.Uuid
+  cityId             String             @map("city_id") @db.Uuid
+  areaId             String?            @map("area_id") @db.Uuid
+  latitude           Decimal            @db.Decimal(10, 7)
+  longitude          Decimal            @db.Decimal(10, 7)
+  status             BranchStatus       @default(active)
+  verificationStatus VerificationStatus @default(pending) @map("verification_status")
+  verificationScore  Decimal?           @map("verification_score") @db.Decimal(5, 2)
+  verificationExpires DateTime?         @map("verification_expires") @db.Timestamptz(6)
+  reinspectionRequestedAt DateTime?     @map("reinspection_requested_at") @db.Timestamptz(6)
+  reinspectionReason String?            @map("reinspection_reason") @db.Text
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business    Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  governorate Governorate   @relation(fields: [governorateId], references: [id])
+  city        City          @relation(fields: [cityId], references: [id])
+  area        Area?         @relation(fields: [areaId], references: [id])
+  branchMedia BranchMedia[]
+  reviews     Review[]
+  complaints  Complaint[]
+  inspections Inspection[]
+  favorites   Favorite[]
+
+  @@map("branches")
+}
+
+model Favorite {
+  userId    String   @map("user_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@map("favorites")
+}
+
+model BranchMedia {
+  id         String    @id @default(uuid()) @db.Uuid
+  branchId   String    @map("branch_id") @db.Uuid
+  url        String    @db.Text
+  key        String    @unique @db.VarChar(255)
+  type       MediaType
+  uploadedAt DateTime  @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@map("branch_media")
+}
+
+model BranchRequest {
+  id            String              @id @default(uuid()) @db.Uuid
+  businessId    String              @map("business_id") @db.Uuid
+  requestedById String              @map("requested_by_id") @db.Uuid
+  reason        String              @db.Text
+  status        BranchRequestStatus @default(pending)
+  adminNotes    String?             @map("admin_notes") @db.Text
+  approvedAt    DateTime?           @map("approved_at") @db.Timestamptz(6)
+  rejectedAt    DateTime?           @map("rejected_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  requestedBy User     @relation(fields: [requestedById], references: [id], onDelete: Cascade)
+
+  @@map("branch_requests")
+}
+
+// ── Reviews / Complaints ───────────────────────────────────────────
+
+model Review {
+  id              String       @id @default(uuid()) @db.Uuid
+  branchId        String       @map("branch_id") @db.Uuid
+  customerId      String       @map("customer_id") @db.Uuid
+  rating          Int          @default(3)
+  titleAr         String       @map("title_ar") @db.VarChar(200)
+  titleEn         String       @map("title_en") @db.VarChar(200)
+  contentAr       String?      @map("content_ar") @db.Text
+  contentEn       String?      @map("content_en") @db.Text
+  status          ReviewStatus @default(published)
+  isVerified      Boolean      @default(false) @map("is_verified")
+  helpfulCount    Int          @default(0) @map("helpful_count")
+  notHelpfulCount Int          @default(0) @map("not_helpful_count")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch        Branch         @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer      User           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  replies       ReviewReply[]
+  reviewReports ReviewReport[]
+  history       ReviewHistory[]
+
+  @@map("reviews")
+}
+
+model ReviewHistory {
+  id           String   @id @default(uuid()) @db.Uuid
+  reviewId     String   @map("review_id") @db.Uuid
+  editedById   String?  @map("edited_by_id") @db.Uuid
+  oldRating    Int      @map("old_rating")
+  oldContentAr String?  @map("old_content_ar") @db.Text
+  oldContentEn String?  @map("old_content_en") @db.Text
+  changedAt    DateTime @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  editedBy User?  @relation(fields: [editedById], references: [id], onDelete: SetNull)
+
+  @@index([reviewId])
+  @@map("review_history")
+}
+
+model ReviewReport {
+  id         String             @id @default(uuid()) @db.Uuid
+  reviewId   String             @map("review_id") @db.Uuid
+  reporterId String             @map("reporter_id") @db.Uuid
+  reason     ReviewReportReason
+  status     ReportStatus       @default(open)
+  resolution String?            @db.Text
+  resolvedAt DateTime?          @map("resolved_at") @db.Timestamptz(6)
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  review   Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporter User   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@map("review_reports")
+}
+
+model ReviewReply {
+  id                String   @id @default(uuid()) @db.Uuid
+  reviewId          String   @map("review_id") @db.Uuid
+  businessManagerId String   @map("business_manager_id") @db.Uuid
+  contentAr         String   @map("content_ar") @db.Text
+  contentEn         String?  @map("content_en") @db.Text
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  review          Review          @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  businessManager BusinessManager @relation(fields: [businessManagerId], references: [id], onDelete: Cascade)
+
+  @@map("review_replies")
+}
+
+model Complaint {
+  id                  String          @id @default(uuid()) @db.Uuid
+  branchId            String          @map("branch_id") @db.Uuid
+  customerId          String          @map("customer_id") @db.Uuid
+  titleAr             String          @map("title_ar") @db.VarChar(200)
+  titleEn             String          @map("title_en") @db.VarChar(200)
+  contentAr           String?         @map("content_ar") @db.Text
+  contentEn           String?         @map("content_en") @db.Text
+  status              ComplaintStatus @default(open)
+  resolution          String?         @db.Text
+  assignedInspectorId String?         @map("assigned_investigator_id") @db.Uuid
+  resolvedAt          DateTime?       @map("resolved_at") @db.Timestamptz(6)
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch            Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer          User   @relation("CustomerComplaints", fields: [customerId], references: [id], onDelete: Cascade)
+  assignedInvestigator User?  @relation("InvestigatorComplaints", fields: [assignedInspectorId], references: [id], onDelete: SetNull)
+
+  @@map("complaints")
+}
+
+// ── Inspections / Verification ─────────────────────────────────────
+
+model InspectionTemplate {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameAr    String   @map("name_ar") @db.VarChar(200)
+  nameEn    String   @map("name_en") @db.VarChar(200)
+  categoryId String?  @map("category_id") @db.Uuid
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  category Category?                   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  versions InspectionTemplateVersion[]
+
+  @@map("inspection_templates")
+}
+
+model InspectionTemplateVersion {
+  id            String    @id @default(uuid()) @db.Uuid
+  templateId    String    @map("template_id") @db.Uuid
+  version       Int
+  isActive      Boolean   @default(true) @map("is_active")
+  criteria      Json      @map("criteria") // Standardized format
+  effectiveFrom DateTime? @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime? @map("effective_to") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  template    InspectionTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  inspections Inspection[]
+
+  @@unique([templateId, version])
+  @@map("inspection_template_versions")
+}
+
+model Inspection {
+  id                String           @id @default(uuid()) @db.Uuid
+  branchId          String           @map("branch_id") @db.Uuid
+  templateVersionId String           @map("template_version_id") @db.Uuid
+  inspectorId       String           @map("inspector_id") @db.Uuid
+  status            InspectionStatus @default(draft)
+  score             Decimal?         @db.Decimal(5, 2)
+  maxScore          Decimal?         @map("max_score") @db.Decimal(5, 2)
+  evidenceRequired  Boolean          @default(true) @map("evidence_required")
+  notesAr           String?          @map("notes_ar") @db.Text
+  notesEn           String?          @map("notes_en") @db.Text
+  decision          VerificationDecisionType?
+  verifiedAt        DateTime?        @map("verified_at") @db.Timestamptz(6)
+  verifiedById      String?          @map("verified_by_id") @db.Uuid
+  expiresAt         DateTime?        @map("expires_at") @db.Timestamptz(6)
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch          Branch                    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  templateVersion InspectionTemplateVersion @relation(fields: [templateVersionId], references: [id])
+  inspector       User                      @relation("UserInspections", fields: [inspectorId], references: [id])
+  verifiedBy      User?                     @relation("VerifiedByInspections", fields: [verifiedById], references: [id], onDelete: SetNull)
+  answers         InspectionAnswer[]
+  evidence        InspectionEvidence[]
+  verificationDecision VerificationDecision?
+
+  @@map("inspections")
+}
+
+model InspectionAnswer {
+  id                String             @id @default(uuid()) @db.Uuid
+  inspectionId      String             @map("inspection_id") @db.Uuid
+  criterionAr       String?            @map("criterion_text_ar") @db.Text
+  criterionEn       String?            @map("criterion_text_en") @db.Text
+  response          InspectionResponse
+  weight            Decimal            @db.Decimal(5, 2)
+  scoreContribution Decimal            @map("score_contribution") @db.Decimal(5, 2)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@map("inspection_answers")
+}
+
+model InspectionEvidence {
+  id           String    @id @default(uuid()) @db.Uuid
+  inspectionId String    @map("inspection_id") @db.Uuid
+  url          String    @db.Text
+  key          String    @db.VarChar(255)
+  type         String    @db.VarChar(50) // photo, video, note
+  capturedAt   DateTime  @default(now()) @map("captured_at") @db.Timestamptz(6)
+  uploaderId   String?   @map("uploader_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  uploader   User?      @relation(fields: [uploaderId], references: [id], onDelete: SetNull)
+
+  @@map("inspection_evidence")
+}
+
+model VerificationDecision {
+  id                String                   @id @default(uuid()) @db.Uuid
+  inspectionId      String                   @unique @map("inspection_id") @db.Uuid
+  decision          VerificationDecisionType
+  scoreThresholdMet Boolean                  @default(false) @map("score_threshold_met")
+  reasonAr          String?                  @map("reason_ar") @db.Text
+  reasonEn          String?                  @map("reason_en") @db.Text
+  expiresAt         DateTime                 @map("expires_at") @db.Timestamptz(6)
+  decidedAt         DateTime                 @default(now()) @map("decided_at") @db.Timestamptz(6)
+  decidedById       String?                  @map("decided_by_id") @db.Uuid
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  decidedBy  User?      @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  appeals    VerificationAppeal[]
+
+  @@map("verification_decisions")
+}
+
+model VerificationAppeal {
+  id                   String       @id @default(uuid()) @db.Uuid
+  decisionId           String       @map("decision_id") @db.Uuid
+  claimantId           String       @map("claimant_id") @db.Uuid
+  titleAr              String       @map("title_ar") @db.VarChar(200)
+  titleEn              String       @map("title_en") @db.VarChar(200)
+  contentAr            String?      @map("content_ar") @db.Text
+  contentEn            String?      @map("content_en") @db.Text
+  status               AppealStatus @default(pending)
+  groundsAr            String?      @map("grounds_ar") @db.Text
+  groundsEn            String?      @map("grounds_en") @db.Text
+  adminDecision        String?      @map("decision") @db.Text
+  decidedAt            DateTime?    @map("decided_at") @db.Timestamptz(6)
+  decidedById          String?      @map("decided_by_id") @db.Uuid
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  verificationDecision VerificationDecision @relation(fields: [decisionId], references: [id], onDelete: Cascade)
+  claimant             User                 @relation("ClaimantAppeals", fields: [claimantId], references: [id], onDelete: Cascade)
+  decidedBy            User?                @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@map("verification_appeals")
+}
+
+model Claim {
+  id                String      @id @default(uuid()) @db.Uuid
+  businessManagerId String?     @map("business_manager_id") @db.Uuid
+  claimantId        String?     @map("claimant_id") @db.Uuid
+  businessId        String?     @map("business_id") @db.Uuid
+  type              ClaimType
+  status            ClaimStatus @default(pending)
+  proofUrls         Json        @map("proof_urls")
+  adminNotes        String?     @map("admin_notes") @db.Text
+  decidedAt         DateTime?   @map("decided_at") @db.Timestamptz(6)
+  decidedById       String?     @map("decided_by_id") @db.Uuid
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  businessManager BusinessManager? @relation(fields: [businessManagerId], references: [id], onDelete: Cascade)
+  claimant        User?            @relation("ClaimantClaims", fields: [claimantId], references: [id], onDelete: Cascade)
+  business        Business?        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  decidedBy       User?            @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@map("claims")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  entityType String   @map("entity_type") @db.VarChar(50)
+  entityId   String   @map("entity_id") @db.Uuid
+  action     String   @db.VarChar(50)
+  change     Json
+  actorId    String?  @map("actor_id") @db.Uuid
+  ip         String?  @db.Inet
+  userAgent  String?  @map("user_agent") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}

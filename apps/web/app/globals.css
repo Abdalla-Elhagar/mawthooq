@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fbf9f6;
+  --foreground: #161b26;
+  --card: #ffffff;
+  --surface: #f3efe9;
+  --muted: #5e6472;
+  --border: #e7e1d8;
+  --primary: #1e3a5f;
+  --primary-foreground: #ffffff;
+  --accent: #d97706;
+  --verified: #047857;
+  --destructive: #dc2626;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0f17;
+    --foreground: #f3f4f6;
+    --card: #121824;
+    --surface: #1a2232;
+    --muted: #9ca3af;
+    --border: #232d3f;
+    --primary: #60a5fa;
+    --primary-foreground: #0b0f17;
+    --accent: #fbbf24;
+    --verified: #34d399;
+    --destructive: #f87171;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-verified: var(--verified);
+  --color-destructive: var(--destructive);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

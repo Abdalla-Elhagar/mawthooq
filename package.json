@@ -1,0 +1,35 @@
+{
+  "name": "mawthooq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mawthooq - Trusted Places Discovery & Verification Platform",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm --filter api build",
+    "start": "pnpm --filter api start:prod",
+    "dev": "pnpm --filter api start:dev",
+    "lint": "pnpm --filter api lint",
+    "typecheck": "pnpm --filter api typecheck",
+    "test": "pnpm --filter api test",
+    "db:generate": "pnpm --filter api db:generate",
+    "db:migrate:deploy": "pnpm --filter api db:migrate:deploy",
+    "dev:web": "pnpm --filter web dev",
+    "dev:mobile": "pnpm --filter mobile start",
+    "build:web": "pnpm --filter web build",
+    "typecheck:all": "pnpm -r typecheck",
+    "init:env": "node scripts/init-env.mjs",
+    "setup": "pnpm install && pnpm init:env && pnpm db:generate && pnpm db:migrate:deploy && pnpm db:seed:demo",
+    "dev:all": "pnpm --parallel --filter api --filter web dev",
+    "db:migrate:dev": "pnpm --filter api db:migrate:dev",
+    "db:seed": "pnpm --filter api db:seed",
+    "db:seed:demo": "pnpm --filter api db:seed:demo"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.2"
+  }
+}

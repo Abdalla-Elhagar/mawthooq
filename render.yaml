@@ -1,0 +1,29 @@
+# Render Blueprint — API + PostgreSQL. شغّله من: New > Blueprint.
+services:
+  - type: web
+    name: mawthooq-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mawthooq-db
+          property: connectionString
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      # لازم تحدده بنفسك: دومين الواجهة (مفصولين بفواصل). الـ API مش هيشتغل في production من غيره.
+      - key: CORS_ORIGINS
+        sync: false
+
+databases:
+  - name: mawthooq-db
+    databaseName: mawthooq
+    user: mawthooq

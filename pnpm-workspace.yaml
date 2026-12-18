@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 11+/12 لا يشغّل build scripts للـ dependencies إلا لو متسمّح بيها صراحةً.
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  prisma: true
+  bcrypt: true
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
+
+# مأخوذة من إعدادات تطبيق الموبايل (Expo)
+minimumReleaseAgeExclude:
+  - '@expo/cli@58.1.25'
+  - '@expo/metro-config@58.0.27'
+  - '@expo/metro-file-map@58.0.10'
+  - '@expo/router-server@58.0.27'
+  - babel-preset-expo@58.0.30
+  - expo-file-system@58.0.18
+  - expo-modules-core@58.2.2
+  - expo@58.1.3
+  - lucide-react@1.92.0

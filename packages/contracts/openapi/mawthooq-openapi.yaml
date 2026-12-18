@@ -1,0 +1,1982 @@
+openapi: 3.1.0
+info:
+  title: MAWTHOOQ API
+  version: v1.0.0
+  description: Trusted Places Discovery & Verification Platform - Arabic-first, multi-tenant API
+  contact:
+    name: MAWTHOOQ Team
+    email: team@mawthooq.example
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development server
+paths:
+  /api/v1/auth/signup:
+    post:
+      summary: Register new user
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupInput'
+      responses:
+        '200':
+          description: Successful registration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignupOutput'
+        '400':
+          description: Validation failed
+        '409':
+          description: Email already registered
+  /api/v1/auth/signin:
+    post:
+      summary: Login and set cookies
+      operationId: signin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SigninInput'
+      responses:
+        '200':
+          description: Successful login with tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigninOutput'
+        '400':
+          description: Validation failed
+        '401':
+          description: Invalid credentials
+  /api/v1/auth/refresh:
+    post:
+      summary: Refresh access token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenInput'
+      responses:
+        '200':
+          description: Refreshed tokens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshTokenOutput'
+        '400':
+          description: Validation failed
+        '401':
+          description: Invalid or revoked refresh token
+  /api/v1/auth/signout:
+    post:
+      summary: Logout and clear cookies
+      operationId: signout
+      requestBody:
+        required: false
+        content: {}
+      responses:
+        '200':
+          description: Successful logout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignoutOutput'
+  /api/v1/geography/governorates:
+    get:
+      summary: List all governorates
+      operationId: listGovernorates
+      responses:
+        '200':
+          description: List of governorates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateList'
+        '404':
+          description: Not found
+  /api/v1/geography/governorates/{id}:
+    get:
+      summary: Get governorate details
+      operationId: getGovernorate
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Governorate details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateDetails'
+        '404':
+          description: Governorate not found
+  /api/v1/geography/governorates/{govId}/cities:
+    get:
+      summary: Get cities by governorate
+      operationId: listCitiesByGovernorate
+      parameters:
+        - name: govId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of cities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CityList'
+  /api/v1/geography/cities/{cityId}/areas:
+    get:
+      summary: Get areas by city
+      operationId: listAreasByCity
+      parameters:
+        - name: cityId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of areas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaList'
+  /api/v1/geography/search/governorates:
+    get:
+      summary: Search governorates
+      operationId: searchGovernorates
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching governorates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovernorateSearchResults'
+  /api/v1/geography/search/cities:
+    get:
+      summary: Search cities
+      operationId: searchCities
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching cities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitySearchResults'
+  /api/v1/categories:
+    get:
+      summary: List active categories
+      operationId: listCategories
+      responses:
+        '200':
+          description: List of active categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryList'
+  /api/v1/categories/{id}:
+    get:
+      summary: Get category details with children
+      operationId: getCategoryDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Category details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryDetails'
+  /api/v1/categories/tree:
+    get:
+      summary: Get full category hierarchy tree
+      operationId: getCategoryTree
+      responses:
+        '200':
+          description: Full category hierarchy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryTree'
+  /api/v1/categories/search:
+    get:
+      summary: Search categories
+      operationId: searchCategories
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Matching categories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategorySearchResults'
+  /api/v1/businesses:
+    get:
+      summary: List businesses (paginated, filtered)
+      operationId: listBusinesses
+      responses:
+        '200':
+          description: List of businesses with pagination
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessList'
+    post:
+      summary: Submit new business (guest)
+      operationId: requestBusiness
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BusinessInput'
+      responses:
+        '200':
+          description: Business creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessCreateOutput'
+        '400':
+          description: Validation failed
+  /api/v1/businesses/{id}:
+    get:
+      summary: Business details
+      operationId: getBusinessDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Business details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessDetails'
+  /api/v1/businesses/{id}/branches:
+    get:
+      summary: List branches of business
+      operationId: listBusinessBranches
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of branches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchList'
+  /api/v1/branches/request:
+    post:
+      summary: Request new branch (manager)
+      operationId: requestBranch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchRequestInput'
+      responses:
+        '200':
+          description: Branch request creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchRequestOutput'
+        '400':
+          description: Validation failed
+  /api/v1/branches:
+    get:
+      summary: List branches (filtered)
+      operationId: listBranches
+      responses:
+        '200':
+          description: List of branches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchList'
+  /api/v1/branches/{id}:
+    get:
+      summary: Branch details
+      operationId: getBranchDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Branch details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchDetails'
+    patch:
+      summary: Update branch (owner/mgr)
+      operationId: updateBranch
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchUpdateInput'
+      responses:
+        '200':
+          description: Updated branch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchUpdateOutput'
+  /api/v1/branches/{id}/media:
+    post:
+      summary: Upload branch media
+      operationId: uploadBranchMedia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaUploadInput'
+      responses:
+        '200':
+          description: Media upload response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaUploadOutput'
+  /api/v1/branches/{id}/request-new:
+    post:
+      summary: Request new branch location
+      operationId: requestNewBranch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchRequestNewInput'
+      responses:
+        '200':
+          description: New branch request creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchRequestNewOutput'
+  /api/v1/reviews:
+    post:
+      summary: Create review
+      operationId: createReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '200':
+          description: Created review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewOutput'
+        '400':
+          description: Validation failed
+      auth: accessToken
+  /api/v1/reviews/branch/{branchId}:
+    get:
+      summary: List reviews for branch
+      operationId: listReviewsByBranch
+      responses:
+        '200':
+          description: List of reviews
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewList'
+  /api/v1/reviews/{id}:
+    get:
+      summary: Review detail
+      operationId: getReviewDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Review detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewDetail'
+      auth: accessToken
+  /api/v1/reviews/{id}/report:
+    post:
+      summary: Report review
+      operationId: reportReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportInput'
+      responses:
+        '200':
+          description: Report creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReportOutput'
+      auth: accessToken
+  /api/v1/reviews/{id}/reply:
+    post:
+      summary: Business reply to review
+      operationId: replyReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReplyInput'
+      responses:
+        '200':
+          description: Reply creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReplyOutput'
+      auth: accessToken
+  /api/v1/inspections:
+    post:
+      summary: Start new inspection
+      operationId: createInspection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionInput'
+      responses:
+        '200':
+          description: Created inspection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionOutput'
+        '400':
+          description: Validation failed
+      auth: accessToken (inspector)
+  /api/v1/inspections/branch/{branchId}:
+    get:
+      summary: List inspections for branch
+      operationId: listInspectionsByBranch
+      responses:
+        '200':
+          description: List of inspections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionList'
+  /api/v1/inspections/{id}:
+    get:
+      summary: Inspection detail
+      operationId: getInspectionDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Inspection detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionDetail'
+      auth: accessToken
+    patch:
+      summary: Update inspection (draft)
+      operationId: updateInspection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionUpdateInput'
+      responses:
+        '200':
+          description: Updated inspection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionUpdateOutput'
+      auth: accessToken
+    post:
+      summary: Submit inspection for review
+      operationId: submitInspection
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionSubmitInput'
+      responses:
+        '200':
+          description: Inspection submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionSubmitOutput'
+      auth: accessToken
+  /api/v1/inspections/{id}/evidence:
+    post:
+      summary: Upload inspection evidence
+      operationId: uploadInspectionEvidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionEvidenceInput'
+      responses:
+        '200':
+          description: Evidence upload response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionEvidenceOutput'
+      auth: accessToken
+  /api/v1/verification/decisions:
+    post:
+      summary: Create verification decision
+      operationId: createVerificationDecision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationDecisionInput'
+      responses:
+        '200':
+          description: Created verification decision
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationDecisionOutput'
+      auth: accessToken (reviewer)
+  /api/v1/verification/decisions/{id}:
+    get:
+      summary: Get verification decision details
+      operationId: getVerificationDecisionDetails
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Verification decision details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationDecisionDetail'
+  /api/v1/verification/appeals:
+    post:
+      summary: File appeal
+      operationId: fileAppeal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppealInput'
+      responses:
+        '200':
+          description: Appeal creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppealOutput'
+      auth: accessToken
+    get:
+      summary: List appeals
+      operationId: listAppeals
+      responses:
+        '200':
+          description: List of appeals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppealList'
+  /api/v1/claims:
+    post:
+      summary: Submit ownership claim
+      operationId: createClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimInput'
+      responses:
+        '200':
+          description: Claim creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimOutput'
+      auth: accessToken
+  /api/v1/complaints:
+    post:
+      summary: File complaint
+      operationId: createComplaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintInput'
+      responses:
+        '200':
+          description: Complaint creation response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintOutput'
+      auth: accessToken
+  /api/v1/complaints/branch/{branchId}:
+    get:
+      summary: List complaints for branch
+      operationId: listComplaintsByBranch
+      responses:
+        '200':
+          description: List of complaints
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComplaintList'
+  /api/v1/users/profile:
+    get:
+      summary: Get current user profile
+      operationId: getUserProfile
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+      auth: accessToken
+    patch:
+      summary: Update user profile
+      operationId: updateUserProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdateInput'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileUpdateOutput'
+      auth: accessToken
+components:
+  schemas:
+    SignupInput:
+      type: object
+      required:
+        - email
+        - password
+        - nameAr
+        - nameEn
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+        nameAr:
+          type: string
+          minLength: 2
+        nameEn:
+          type: string
+          minLength: 2
+    SignupOutput:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    SigninInput:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+    SigninOutput:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    RefreshTokenInput:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+    RefreshTokenOutput:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    SignoutOutput:
+      type: object
+      properties:
+        message:
+          type: string
+    Governorate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        code:
+          type: string
+    GovernorateList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Governorate'
+        totalCount:
+          type: integer
+    City:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        code:
+          type: string
+    CityList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/City'
+    Area:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        code:
+          type: string
+    AreaList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Area'
+    Category:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        slug:
+          type: string
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        parentId:
+          type: string
+          format: uuid
+    CategoryTreeNode:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        slug:
+          type: string
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTreeNode'
+    CategoryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    CategoryDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        slug:
+          type: string
+        isActive:
+          type: boolean
+        sortOrder:
+          type: integer
+        parentId:
+          type: string
+          format: uuid
+        parent:
+          $ref: '#/components/schemas/Category'
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTreeNode'
+        businessesCount:
+          type: integer
+    CategorySearchResults:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    Business:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        trustScore:
+          type: number
+          format: float
+        verificationStatus:
+          type: string
+        ownerContact:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        branchesCount:
+          type: integer
+    BusinessList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Business'
+        nextCursor:
+          type: string
+        hasMore:
+          type: boolean
+        totalCount:
+          type: integer
+    BusinessDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        trustScore:
+          type: number
+          format: float
+        verificationStatus:
+          type: string
+        ownerContact:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        branchesCount:
+          type: integer
+    Branch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        address:
+          type: string
+        status:
+          type: string
+        verificationStatus:
+          type: string
+        verificationScore:
+          type: number
+          format: float
+        verificationExpires:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    BranchList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Branch'
+        nextCursor:
+          type: string
+        hasMore:
+          type: boolean
+        totalCount:
+          type: integer
+    BranchDetails:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        address:
+          type: string
+        status:
+          type: string
+        verificationStatus:
+          type: string
+        verificationScore:
+          type: number
+          format: float
+        verificationExpires:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    BranchRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        requestedBy:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        status:
+          type: string
+        adminNotes:
+          type: string
+        approvedAt:
+          type: string
+          format: date-time
+        rejectedAt:
+          type: string
+          format: date-time
+          format: date-time
+    BranchRequestInput:
+      type: object
+      required:
+        - businessId
+        - reason
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        adminNotes:
+          type: string
+    BranchRequestOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    BranchUpdateInput:
+      type: object
+      properties:
+        nameAr:
+          type: string
+        nameEn:
+          type: string
+        status:
+          type: string
+    BranchUpdateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    MediaUploadInput:
+      type: object
+      required:
+        - branchId
+        - url
+        - key
+        - type
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        url:
+          type: string
+        key:
+          type: string
+        type:
+          type: string
+    MediaUploadOutput:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        key:
+          type: string
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        titleAr:
+          type: string
+        titleEn:
+          type: string
+        contentAr:
+          type: string
+        contentEn:
+          type: string
+        status:
+          type: string
+        isVerified:
+          type: boolean
+        helpfulCount:
+          type: integer
+        notHelpfulCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ReviewInput:
+      type: object
+      required:
+        - branchId
+        - rating
+        - titleAr
+        - titleEn
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        titleAr:
+          type: string
+        titleEn:
+          type: string
+        contentAr:
+          type: string
+          maxLength: 1000
+        titleEn:
+          type: string
+          maxLength: 1000
+        contentEn:
+          type: string
+          maxLength: 1000
+    ReviewOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    ReviewList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        totalCount:
+          type: integer
+    ReviewDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        titleAr:
+          type: string
+        titleEn:
+          type: string
+        contentAr:
+          type: string
+        contentEn:
+          type: string
+        status:
+          type: string
+        isVerified:
+          type: boolean
+        helpfulCount:
+          type: integer
+        notHelpfulCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    ReviewReportInput:
+      type: object
+      required:
+        - reviewId
+        - reason
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum: [spam, fake, inappropriate, conflict_of_interest]
+    ReviewReportOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    ReviewReplyInput:
+      type: object
+      required:
+        - reviewId
+        - contentAr
+        - contentEn
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        contentAr:
+          type: string
+          maxLength: 500
+        contentEn:
+          type: string
+          maxLength: 500
+    ReviewReplyOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    Inspection:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        templateVersionId:
+          type: string
+          format: uuid
+        inspectorId:
+          type: string
+          format: uuid
+        status:
+          type: string
+        score:
+          type: number
+          format: float
+        maxScore:
+          type: number
+          format: float
+        evidenceRequired:
+          type: boolean
+        notesAr:
+          type: string
+        notesEn:
+          type: string
+        decision:
+          type: string
+          enum: [approved, suspended, revoked, expired, under_review]
+        verifiedAt:
+          type: string
+          format: date-time
+        verifiedById:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    InspectionInput:
+      type: object
+      required:
+        - branchId
+        - templateVersionId
+        - inspectorId
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        templateVersionId:
+          type: string
+          format: uuid
+        inspectorId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          default: draft
+        score:
+          type: number
+          format: float
+        maxScore:
+          type: number
+          format: float
+        evidenceRequired:
+          type: boolean
+          default: true
+        notesAr:
+          type: string
+          maxLength: 500
+        notesEn:
+          type: string
+          maxLength: 500
+    InspectionOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    InspectionEvidenceInput:
+      type: object
+      required:
+        - inspectionId
+        - url
+        - key
+        - type
+      properties:
+        inspectionId:
+          type: string
+          format: uuid
+        url:
+          type: string
+        key:
+          type: string
+        type:
+          type: string
+          enum: [photo, video, note]
+    InspectionEvidenceOutput:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        key:
+          type: string
+    InspectionUpdateInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [draft, submitted, reviewing, approved, rejected, request_changes]
+        score:
+          type: number
+          format: float
+        maxScore:
+          type: number
+          format: float
+        notesAr:
+          type: string
+          maxLength: 500
+        notesEn:
+          type: string
+          maxLength: 500
+    InspectionSubmitInput:
+      type: object
+      required:
+        - inspectionId
+      properties:
+        inspectionId:
+          type: string
+          format: uuid
+    InspectionSubmitOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    VerificationDecision:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        inspectionId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum: [approved, suspended, revoked, expired, under_review]
+        scoreThresholdMet:
+          type: boolean
+        reasonAr:
+          type: string
+          maxLength: 500
+        reasonEn:
+          type: string
+          maxLength: 500
+        expiresAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        decidedById:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    VerificationDecisionOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    VerificationDecisionDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        inspectionId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum: [approved, suspended, revoked, expired, under_review]
+        scoreThresholdMet:
+          type: boolean
+        reasonAr:
+          type: string
+          maxLength: 500
+        reasonEn:
+          type: string
+          maxLength: 500
+        expiresAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+        decidedById:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    VerificationDecisionOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    Appeal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        decisionId:
+          type: string
+          format: uuid
+        claimantId:
+          type: string
+          format: uuid
+        titleAr:
+          type: string
+        titleEn:
+          type: string
+        contentAr:
+          type: string
+          maxLength: 1000
+        contentEn:
+          type: string
+          maxLength: 1000
+        status:
+          type: string
+          enum: [pending, under_review, approved, rejected]
+        groundsAr:
+          type: string
+          maxLength: 1000
+        groundsEn:
+          type: string
+          maxLength: 1000
+        adminDecision:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decidedById:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AppealInput:
+      type: object
+      required:
+        - decisionId
+        - claimantId
+        - titleAr
+        - titleEn
+      properties:
+        decisionId:
+          type: string
+          format: uuid
+        claimantId:
+          type: string
+          format: uuid
+        titleAr:
+          type: string
+          maxLength: 1000
+        titleEn:
+          type: string
+          maxLength: 1000
+        contentAr:
+          type: string
+          maxLength: 1000
+        contentEn:
+          type: string
+          maxLength: 1000
+        status:
+          type: string
+          enum: [pending, under_review, approved, rejected]
+        groundsAr:
+          type: string
+          maxLength: 1000
+        groundsEn:
+          type: string
+          maxLength: 1000
+        adminDecision:
+          type: string
+    AppealOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    AppealList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appeal'
+        totalCount:
+          type: integer
+    Claim:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessManagerId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [commercial_register, tax_card, utility_bill, domain]
+        status:
+          type: string
+          enum: [pending, admin_review, approved, rejected]
+        proofUrls:
+          type: string
+        adminNotes:
+          type: string
+        decidedAt:
+          type: string
+          format: date-time
+        decidedById:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ClaimOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    Complaint:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        titleAr:
+          type: string
+        titleEn:
+          type: string
+        contentAr:
+          type: string
+          maxLength: 1000
+        contentEn:
+          type: string
+          maxLength: 1000
+        status:
+          type: string
+          enum: [open, investigating, resolved, closed]
+        resolution:
+          type: string
+        assignedInspectorId:
+          type: string
+          format: uuid
+        resolvedAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ComplaintInput:
+      type: object
+      required:
+        - branchId
+        - titleAr
+        - titleEn
+        - contentAr
+        - contentEn
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        titleAr:
+          type: string
+          maxLength: 200
+        titleEn:
+          type: string
+          maxLength: 200
+        contentAr:
+          type: string
+          maxLength: 1000
+        contentEn:
+          type: string
+          maxLength: 1000
+    ComplaintOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        nameAr:
+          type: string
+          maxLength: 100
+        nameEn:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 50
+        isEmailVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UserProfileUpdateInput:
+      type: object
+      properties:
+        nameAr:
+          type: string
+          maxLength: 100
+        nameEn:
+          type: string
+          maxLength: 100
+        phone:
+          type: string
+          maxLength: 50
+    UserProfileUpdateOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BadRequest'
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Unauthorized'
+    Forbidden:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Forbidden'
+    NotFound:
+      description: Not Found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/NotFound'
+    UnprocessableEntity:
+      description: Unprocessable Entity
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UnprocessableEntity'
+
+  BadRequest:
+    type: object
+    properties:
+      type:
+        type: string
+      title:
+        type: string
+      status:
+        type: integer
+      detail:
+        type: string
+      instance:
+        type: string
+
+  Unauthorized:
+    type: object
+    properties:
+      type:
+        type: string
+      title:
+        type: string
+      status:
+        type: integer
+      detail:
+        type: string
+
+  Forbidden:
+    type: object
+    properties:
+      type:
+        type: string
+      title:
+        type: string
+      status:
+        type: integer
+      detail:
+        type: string
+
+  NotFound:
+    type: object
+    properties:
+      type:
+        type: string
+      title:
+        type: string
+      status:
+        type: integer
+      detail:
+        type: string
+
+  UnprocessableEntity:
+    type: object
+    properties:
+      type:
+        type: string
+      title:
+        type: string
+      status:
+        type: integer
+      detail:
+        type: string
+
+header:
+  Authorization:
+    description: Bearer JWT token
+    required: false
+    schema:
+      type: string
+    format: token
+
+x-tag:
+  name: Authentication
+x-tag:
+  name: Geography
+x-tag:
+  name: Categories
+x-tag:
+  name: Businesses
+x-tag:
+  name: Branches
+x-tag:
+  name: Reviews
+x-tag:
+  name: Inspections
+x-tag:
+  name: Verification
+x-tag:
+  name: Claims
+x-tag:
+  name: Complaints
+x-tag:
+  name: Users
+x-tag:
+  name: Notifications

@@ -1,0 +1,98 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.expo/
+.expo-shared/
+coverage/
+.turbo/
+.vercel/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+
+# TypeScript
+*.tsbuildinfo
+
+# Testing
+playwright-report/
+test-results/
+.nyc_output/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.old
+
+# Local databases and storage
+*.sqlite
+*.sqlite3
+*.db
+storage/
+uploads/
+
+# Prisma
+# IMPORTANT:
+# Keep schema.prisma, migrations/, and seed files tracked.
+apps/api/prisma/*.db
+
+# Generated files
+*.generated.ts
+*.generated.js
+
+# Mobile signing and secrets
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Local tool data
+.graphify/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Graphify generated output
+graphify-out/
+
+# Local environment and runtime data
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Claude local settings
+.claude/settings.local.json
